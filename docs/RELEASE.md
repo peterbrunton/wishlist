@@ -139,3 +139,7 @@ Also run on 2026-11-07: `pnpm test` (23/23 pass) and `shopify theme check --path
   "Wishlist price drop (UK)" XaR4pw created via scripts/klaviyo-uk (same rules as EU Tp9N35 / XceYvp).
   Setup key lives in ~/.config/spotlight/klaviyo-uk-admin-key (Peter can revoke it in Klaviyo when done).
 - 2026-11-10: UK flows WWYhvR and XaR4pw set LIVE (Peter approved); all 3 emails live.
+- 2026-11-10: UK LIVE. UK live had moved to 197849383238 (now unpublished, = rollback). Re-applied the code patch +
+  add-hearts.js to Peter's copy 197851676998 and published it (45 card hearts, 4 PDP, slider, account link).
+  Verified live: 22/22 hearts on /collections/whitening, slider shows 3, no console errors. Spare copies
+  197845778758, 197851742534 (wrong base), 197851775302 can be deleted.
