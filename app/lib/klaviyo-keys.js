@@ -2,8 +2,8 @@
 // must never be used for another store's customers.
 //
 //   KLAVIYO_PRIVATE_KEY_<HANDLE>   key for one shop. <HANDLE> is the myshopify handle in upper case
-//                                   with non-alphanumerics as "_", e.g. spotlight-oral-care-uk.myshopify.com
-//                                   → KLAVIYO_PRIVATE_KEY_SPOTLIGHT_ORAL_CARE_UK
+//                                   with non-alphanumerics as "_", e.g. uk-spotlight-oral-care.myshopify.com
+//                                   → KLAVIYO_PRIVATE_KEY_UK_SPOTLIGHT_ORAL_CARE
 //   KLAVIYO_PRIVATE_KEY            legacy single key. Used only for the shop named in
 //                                   KLAVIYO_PRIVATE_KEY_SHOP, or for every shop when that is unset
 //                                   (single-store dev/staging).

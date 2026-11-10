@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { klaviyoKeyFor, shopKeyName } from "./klaviyo-keys.js";
 
 const EU = "spotlight-oral-care.myshopify.com";
-const UK = "spotlight-oral-care-uk.myshopify.com";
+const UK = "uk-spotlight-oral-care.myshopify.com";
 
 test("shopKeyName turns the myshopify handle into an env name", () => {
   assert.equal(shopKeyName(EU), "KLAVIYO_PRIVATE_KEY_SPOTLIGHT_ORAL_CARE");
-  assert.equal(shopKeyName(UK), "KLAVIYO_PRIVATE_KEY_SPOTLIGHT_ORAL_CARE_UK");
+  assert.equal(shopKeyName(UK), "KLAVIYO_PRIVATE_KEY_UK_SPOTLIGHT_ORAL_CARE");
 });
 
 test("a shop's own key wins", () => {
-  const env = { KLAVIYO_PRIVATE_KEY: "eu", KLAVIYO_PRIVATE_KEY_SPOTLIGHT_ORAL_CARE_UK: "uk" };
+  const env = { KLAVIYO_PRIVATE_KEY: "eu", KLAVIYO_PRIVATE_KEY_UK_SPOTLIGHT_ORAL_CARE: "uk" };
   assert.equal(klaviyoKeyFor(UK, env), "uk");
 });
 
