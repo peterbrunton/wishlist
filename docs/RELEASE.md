@@ -138,3 +138,4 @@ Also run on 2026-11-07: `pnpm test` (23/23 pass) and `shopify theme check --path
   Placed Order S2BHdE). UK templates Vy3bFL / T8AfyE / YvRU67 and DRAFT flows "Wishlist reminder (UK)" WWYhvR and
   "Wishlist price drop (UK)" XaR4pw created via scripts/klaviyo-uk (same rules as EU Tp9N35 / XceYvp).
   Setup key lives in ~/.config/spotlight/klaviyo-uk-admin-key (Peter can revoke it in Klaviyo when done).
+- 2026-11-10: UK flows WWYhvR and XaR4pw set LIVE (Peter approved); all 3 emails live.
