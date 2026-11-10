@@ -1,75 +1,118 @@
 diff --git a/assets/product-variations-slider.js b/assets/product-variations-slider.js
 new file mode 100644
-index 0000000..ae3668b
+index 0000000..4c5df35
 --- /dev/null
 +++ b/assets/product-variations-slider.js
-@@ -0,0 +1,61 @@
-+// Spotlight: product-card colour swatches with more than 3 options become a 3-wide slider.
-+// The chevrons page by the visible width and disable at each end; the current product's swatch
-+// is scrolled into view. Loaded as a module from blocks/product-variations.liquid (runs once).
+@@ -0,0 +1,104 @@
++// Spotlight: product-card colour swatches.
++// - 4+ options: a slider that always shows exactly 3 (re-measured whenever the swatches resize),
++//   chevrons page by 3 and disable at each end, the current product's swatch starts in view.
++// - All cards: swatches are centred on the card, with equal room kept on both sides for the
++//   wishlist heart (bottom right). If a narrow card can't fit that, they shift left just enough
++//   to clear the heart.
++// Loaded as a module from blocks/product-variations.liquid (modules run once per page).
 +const VISIBLE = 3;
++const EDGE = 4; // px between the strip edge and the content when there's no heart to clear
 +
-+function setup(root) {
-+  if (root.dataset.sliderReady || !root.closest('product-card, .product-card')) return;
++function heartReserve(root) {
++  const card = root.closest('product-card, .product-card');
++  const heart = card && card.querySelector('.wishlist-app-block.is-on-image');
++  if (!heart || !heart.offsetParent) return 0;
++  const strip = root.getBoundingClientRect();
++  return Math.max(0, Math.ceil(strip.right - heart.getBoundingClientRect().left) + 3);
++}
++
++function layout(root) {
 +  const scroller = root.querySelector('.product-variations-scroll');
-+  const list = scroller && scroller.querySelector('ul');
-+  const items = list ? list.querySelectorAll('li') : [];
++  const items = scroller ? scroller.querySelectorAll('li') : [];
++  if (!items.length) return;
++
++  if (root.hasAttribute('data-variation-slider') && items.length > VISIBLE) {
++    const first = items[0].getBoundingClientRect();
++    const second = items[1].getBoundingClientRect();
++    const gap = Math.max(0, second.left - first.right);
++    if (first.width > 0) scroller.style.width = `${first.width * VISIBLE + gap * (VISIBLE - 1)}px`;
++  }
++
++  // Centre on the card if the centred content still ends before the heart; otherwise shift it
++  // left just enough to clear the heart.
++  root.style.paddingLeft = `${EDGE}px`;
++  root.style.paddingRight = `${EDGE}px`;
++  const reserve = heartReserve(root);
++  if (!reserve) return;
++  const kids = [...root.children].filter((el) => el.offsetParent !== null && el.tagName !== 'SCRIPT');
++  const content = kids.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
++    + parseFloat(getComputedStyle(root).columnGap || '0') * Math.max(0, kids.length - 1);
++  const width = root.getBoundingClientRect().width;
++  const centredRight = width / 2 + content / 2;
++  if (centredRight > width - reserve) root.style.paddingRight = `${reserve}px`;
++}
++
++function setupSlider(root, scroller, items) {
 +  const prev = root.querySelector('[data-variation-prev]');
 +  const next = root.querySelector('[data-variation-next]');
-+  if (!scroller || items.length <= VISIBLE || !prev || !next) return;
-+  root.dataset.sliderReady = 'true';
-+
-+  const step = () => {
-+    const a = items[0].getBoundingClientRect();
-+    const b = items[1].getBoundingClientRect();
-+    return b.left - a.left || a.width;
-+  };
-+  const fit = () => {
-+    const s = step();
-+    if (s > 0) scroller.style.width = `${s * VISIBLE - (s - items[0].getBoundingClientRect().width)}px`;
-+  };
++  if (!prev || !next) return;
++  const step = () => items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
 +  const update = () => {
-+    const max = scroller.scrollWidth - scroller.clientWidth - 1;
 +    prev.disabled = scroller.scrollLeft <= 1;
-+    next.disabled = scroller.scrollLeft >= max;
++    next.disabled = scroller.scrollLeft >= scroller.scrollWidth - scroller.clientWidth - 1;
 +  };
 +  const go = (dir) => (event) => {
 +    event.preventDefault();
 +    event.stopPropagation();
 +    scroller.scrollBy({ left: dir * step() * VISIBLE, behavior: 'smooth' });
 +  };
-+
 +  prev.addEventListener('click', go(-1));
 +  next.addEventListener('click', go(1));
 +  scroller.addEventListener('scroll', update, { passive: true });
++  root._pvUpdate = update;
 +
-+  fit();
-+  const active = list.querySelector('.variation-swatch--active');
-+  if (active) {
-+    const index = [...items].indexOf(active.closest('li'));
-+    if (index >= VISIBLE) scroller.scrollLeft = Math.floor(index / VISIBLE) * VISIBLE * step();
-+  }
-+  update();
++  const active = scroller.querySelector('.variation-swatch--active');
++  const index = active ? [...items].indexOf(active.closest('li')) : -1;
++  root._pvStart = index >= VISIBLE ? index : 0;
++}
++
++function setup(root) {
++  if (root.dataset.pvReady || !root.closest('product-card, .product-card')) return;
++  const scroller = root.querySelector('.product-variations-scroll');
++  const items = scroller ? scroller.querySelectorAll('li') : [];
++  if (!items.length) return;
++  root.dataset.pvReady = 'true';
++
++  const isSlider = root.hasAttribute('data-variation-slider') && items.length > VISIBLE;
++  if (isSlider) setupSlider(root, scroller, items);
++
++  let positioned = false;
++  const relayout = () => {
++    layout(root);
++    if (isSlider && !positioned && items[0].getBoundingClientRect().width > 0) {
++      // Page so the current product's swatch is visible (aligned to whole swatches).
++      const step = items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left;
++      scroller.scrollLeft = Math.floor(root._pvStart / VISIBLE) * VISIBLE * step;
++      positioned = true;
++    }
++    if (root._pvUpdate) root._pvUpdate();
++  };
++  relayout();
++  // Swatch images and fonts settle after first paint, and cards resize with the viewport.
++  const observer = new ResizeObserver(relayout);
++  observer.observe(items[0]);
++  observer.observe(root);
 +  root.classList.add('is-slider-ready');
 +}
 +
 +function scan() {
-+  document.querySelectorAll('product-variations[data-variation-slider]').forEach(setup);
++  document.querySelectorAll('product-variations.product-variations-overlay').forEach(setup);
 +}
 +
 +scan();
 +document.addEventListener('DOMContentLoaded', scan);
-+window.addEventListener('load', () => document.querySelectorAll('product-variations.is-slider-ready').forEach((el) => {
-+  delete el.dataset.sliderReady;
-+  el.classList.remove('is-slider-ready');
-+  setup(el);
-+}));
 +new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
 diff --git a/assets/styles.css b/assets/styles.css
-index 5dc896a..09589c3 100644
+index 5dc896a..00911cb 100644
 --- a/assets/styles.css
 +++ b/assets/styles.css
-@@ -695,4 +695,60 @@ variant-picker {
+@@ -695,4 +695,77 @@ variant-picker {
  
  .product-card__content iframe .wrapper-company-stars .tp-widget-readmore-arrow {
    display: none;
@@ -122,6 +165,23 @@ index 5dc896a..09589c3 100644
 +  opacity: 0.25;
 +  cursor: default;
 +}
++/* Phones: compact chevrons + tighter swatch spacing so "< 3 >" fits centred beside the heart
++   (the strip also swipes). */
++@media screen and (max-width: 749px) {
++  .product-card .product-variations--slider {
++    gap: 0;
++  }
++  .product-card .product-variations--slider .product-variations-scroll ul {
++    gap: 3px;
++  }
++  .product-card .product-variations__arrow {
++    width: 10px;
++  }
++  .product-card .product-variations__arrow svg {
++    width: 10px;
++    height: 10px;
++  }
++}
 +/* Leave room on the right for the heart when the card has one. */
 +.product-card:has(.wishlist-app-block.is-on-image) .product-variations-overlay {
 +  padding-right: 48px;
@@ -133,7 +193,7 @@ index 5dc896a..09589c3 100644
 +  bottom: 5px !important;
 +}
 diff --git a/blocks/product-variations.liquid b/blocks/product-variations.liquid
-index 705b07d..a991a99 100644
+index 705b07d..0d2de5c 100644
 --- a/blocks/product-variations.liquid
 +++ b/blocks/product-variations.liquid
 @@ -49,10 +49,19 @@ PRODUCT VARIATIONS — METAOBJECT VERSION
@@ -157,7 +217,7 @@ index 705b07d..a991a99 100644
      <div class="product-variations-scroll">
        <ul class="list-unstyled flex gap-xs align-center text-nowrap">
          {% for variation_product in product_variations %}
-@@ -78,6 +87,12 @@ PRODUCT VARIATIONS — METAOBJECT VERSION
+@@ -78,7 +87,13 @@ PRODUCT VARIATIONS — METAOBJECT VERSION
          {% endfor %}
        </ul>
      </div>
@@ -165,11 +225,12 @@ index 705b07d..a991a99 100644
 +      <button type="button" class="product-variations__arrow product-variations__arrow--next" data-variation-next aria-label="{{ 'accessibility.variations_next' | t }}">
 +        {{- 'icon-caret.svg' | inline_asset_content -}}
 +      </button>
-+      <script src="{{ 'product-variations-slider.js' | asset_url }}" type="module"></script>
 +    {%- endif -%}
    </product-variations>
++  <script src="{{ 'product-variations-slider.js' | asset_url }}" type="module"></script>
  {% endif %}
  
+ {% stylesheet %} 
 diff --git a/locales/de.json b/locales/de.json
 index 31eb761..7505f26 100644
 --- a/locales/de.json
