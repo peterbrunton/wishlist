@@ -1,24 +1,28 @@
 // Minimal Klaviyo Events API client. Private key needs only the events:write scope.
-// Set KLAVIYO_PRIVATE_KEY (fly secrets / .env). Without it, sending is skipped (useful in dev).
+// One key per store (see klaviyo-keys.js). A shop without a key skips sending (useful in dev).
+import { klaviyoKeyFor } from "./klaviyo-keys";
+
 const ENDPOINT = "https://a.klaviyo.com/api/events";
 const REVISION = "2026-10-15";
 const TIMEOUT_MS = 4000;
 
-export function klaviyoEnabled() {
-  return Boolean(process.env.KLAVIYO_PRIVATE_KEY);
+export function klaviyoEnabled(shop) {
+  return Boolean(klaviyoKeyFor(shop));
 }
 
 /**
- * Sends one event. Klaviyo answers 202 when accepted.
+ * Sends one event to the Klaviyo account of `shop`. Klaviyo answers 202 when accepted.
  * @returns {Promise<{ ok: true } | { ok: false, retryable: boolean, status: number | null, detail: string }>}
  */
-export async function sendKlaviyoEvent(body) {
+export async function sendKlaviyoEvent(shop, body) {
+  const key = klaviyoKeyFor(shop);
+  if (!key) return { ok: false, retryable: false, status: null, detail: `no Klaviyo key for ${shop}` };
   let response;
   try {
     response = await fetch(ENDPOINT, {
       method: "POST",
       headers: {
-        Authorization: `Klaviyo-API-Key ${process.env.KLAVIYO_PRIVATE_KEY}`,
+        Authorization: `Klaviyo-API-Key ${key}`,
         revision: REVISION,
         "Content-Type": "application/vnd.api+json",
         Accept: "application/vnd.api+json",

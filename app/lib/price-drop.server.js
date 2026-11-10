@@ -252,12 +252,12 @@ export async function flushPriceDrops(now = new Date()) {
         await mark({ sentAt: now, error: "no longer saved" });
         continue;
       }
-      if (!klaviyoEnabled()) {
-        console.log(`Price drop batch: ${batch.customerId} ${batch.items.length} item(s), KLAVIYO_PRIVATE_KEY not set, skipping`);
+      if (!klaviyoEnabled(batch.shop)) {
+        console.log(`Price drop batch: ${batch.customerId} ${batch.items.length} item(s), no Klaviyo key for ${batch.shop}, skipping`);
         await mark({ sentAt: now, error: "klaviyo disabled" });
         continue;
       }
-      const result = await sendKlaviyoEvent(buildPriceDropBatchEvent({ batch, time: now }));
+      const result = await sendKlaviyoEvent(batch.shop, buildPriceDropBatchEvent({ batch, time: now }));
       if (result.ok) {
         console.log(`Price drop batch: sent ${batch.items.length} item(s) to ${batch.customerId}`);
         await mark({ sentAt: now });

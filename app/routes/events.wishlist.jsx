@@ -43,8 +43,8 @@ export const action = async ({ request }) => {
 
   if (plan.events.length && !parsed.email) {
     console.log(`Wishlist events: customer ${parsed.customerId} has no email, skipping Klaviyo`);
-  } else if (plan.events.length && !klaviyoEnabled()) {
-    console.log(`Wishlist events: KLAVIYO_PRIVATE_KEY not set, skipping ${plan.events.length} event(s)`);
+  } else if (plan.events.length && !klaviyoEnabled(shop)) {
+    console.log(`Wishlist events: no Klaviyo key for ${shop}, skipping ${plan.events.length} event(s)`);
   } else if (plan.events.length) {
     const productIds = [...new Set(plan.events.map((e) => e.productId))];
     const products = admin ? await hydrateProducts(admin, productIds).catch(() => []) : [];
@@ -53,6 +53,7 @@ export const action = async ({ request }) => {
     const results = await Promise.all(
       plan.events.map((event) =>
         sendKlaviyoEvent(
+          shop,
           buildKlaviyoEvent({
             event,
             email: parsed.email,
