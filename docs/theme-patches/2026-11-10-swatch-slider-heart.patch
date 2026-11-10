@@ -109,10 +109,10 @@ index 0000000..4c5df35
 +document.addEventListener('DOMContentLoaded', scan);
 +new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
 diff --git a/assets/styles.css b/assets/styles.css
-index 5dc896a..00911cb 100644
+index 5dc896a..77e4e89 100644
 --- a/assets/styles.css
 +++ b/assets/styles.css
-@@ -695,4 +695,77 @@ variant-picker {
+@@ -695,4 +695,81 @@ variant-picker {
  
  .product-card__content iframe .wrapper-company-stars .tp-widget-readmore-arrow {
    display: none;
@@ -189,8 +189,12 @@ index 5dc896a..00911cb 100644
 +/* Heart always bottom right of the image, in the swatch row (ignores the app's auto-lift). */
 +.product-card .wishlist-app-block.is-on-image {
 +  --wishlist-lift: 0px !important;
-+  right: 6px !important;
-+  bottom: 5px !important;
++  right: 4px !important;
++  bottom: 4px !important;
++}
++.product-card .wishlist-app-block.is-on-image .wishlist-app-button {
++  width: calc(var(--wishlist-icon-size, 20px) + 12px);
++  height: calc(var(--wishlist-icon-size, 20px) + 12px);
 +}
 diff --git a/blocks/product-variations.liquid b/blocks/product-variations.liquid
 index 705b07d..0d2de5c 100644
