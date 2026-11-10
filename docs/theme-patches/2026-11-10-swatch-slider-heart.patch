@@ -1,0 +1,224 @@
+diff --git a/assets/product-variations-slider.js b/assets/product-variations-slider.js
+new file mode 100644
+index 0000000..ae3668b
+--- /dev/null
++++ b/assets/product-variations-slider.js
+@@ -0,0 +1,61 @@
++// Spotlight: product-card colour swatches with more than 3 options become a 3-wide slider.
++// The chevrons page by the visible width and disable at each end; the current product's swatch
++// is scrolled into view. Loaded as a module from blocks/product-variations.liquid (runs once).
++const VISIBLE = 3;
++
++function setup(root) {
++  if (root.dataset.sliderReady || !root.closest('product-card, .product-card')) return;
++  const scroller = root.querySelector('.product-variations-scroll');
++  const list = scroller && scroller.querySelector('ul');
++  const items = list ? list.querySelectorAll('li') : [];
++  const prev = root.querySelector('[data-variation-prev]');
++  const next = root.querySelector('[data-variation-next]');
++  if (!scroller || items.length <= VISIBLE || !prev || !next) return;
++  root.dataset.sliderReady = 'true';
++
++  const step = () => {
++    const a = items[0].getBoundingClientRect();
++    const b = items[1].getBoundingClientRect();
++    return b.left - a.left || a.width;
++  };
++  const fit = () => {
++    const s = step();
++    if (s > 0) scroller.style.width = `${s * VISIBLE - (s - items[0].getBoundingClientRect().width)}px`;
++  };
++  const update = () => {
++    const max = scroller.scrollWidth - scroller.clientWidth - 1;
++    prev.disabled = scroller.scrollLeft <= 1;
++    next.disabled = scroller.scrollLeft >= max;
++  };
++  const go = (dir) => (event) => {
++    event.preventDefault();
++    event.stopPropagation();
++    scroller.scrollBy({ left: dir * step() * VISIBLE, behavior: 'smooth' });
++  };
++
++  prev.addEventListener('click', go(-1));
++  next.addEventListener('click', go(1));
++  scroller.addEventListener('scroll', update, { passive: true });
++
++  fit();
++  const active = list.querySelector('.variation-swatch--active');
++  if (active) {
++    const index = [...items].indexOf(active.closest('li'));
++    if (index >= VISIBLE) scroller.scrollLeft = Math.floor(index / VISIBLE) * VISIBLE * step();
++  }
++  update();
++  root.classList.add('is-slider-ready');
++}
++
++function scan() {
++  document.querySelectorAll('product-variations[data-variation-slider]').forEach(setup);
++}
++
++scan();
++document.addEventListener('DOMContentLoaded', scan);
++window.addEventListener('load', () => document.querySelectorAll('product-variations.is-slider-ready').forEach((el) => {
++  delete el.dataset.sliderReady;
++  el.classList.remove('is-slider-ready');
++  setup(el);
++}));
++new MutationObserver(scan).observe(document.documentElement, { childList: true, subtree: true });
+diff --git a/assets/styles.css b/assets/styles.css
+index 5dc896a..09589c3 100644
+--- a/assets/styles.css
++++ b/assets/styles.css
+@@ -695,4 +695,60 @@ variant-picker {
+ 
+ .product-card__content iframe .wrapper-company-stars .tp-widget-readmore-arrow {
+   display: none;
+-}
+\ No newline at end of file
++}
++/* Spotlight: product-card swatch slider (4+ options) + wishlist heart pinned bottom right.
++   Markup in blocks/product-variations.liquid, behaviour in assets/product-variations-slider.js. */
++.product-card .product-variations--slider {
++  align-items: center;
++  justify-content: center;
++  gap: 2px;
++}
++.product-card .product-variations--slider .product-variations-scroll {
++  flex: none;
++  width: calc(3 * 22px + 2 * 8px);
++  margin: 0;
++  scroll-snap-type: x mandatory;
++}
++.product-card .product-variations--slider .product-variations-scroll li {
++  scroll-snap-align: start;
++}
++.product-variations__arrow {
++  display: none;
++}
++.product-card .product-variations__arrow {
++  display: inline-flex;
++  flex: none;
++  align-items: center;
++  justify-content: center;
++  width: 20px;
++  height: 22px;
++  padding: 0;
++  border: 0;
++  background: none;
++  color: rgb(var(--color-foreground-rgb));
++  cursor: pointer;
++}
++.product-card .product-variations__arrow svg {
++  width: 14px;
++  height: 14px;
++}
++.product-card .product-variations__arrow--prev svg {
++  transform: rotate(90deg);
++}
++.product-card .product-variations__arrow--next svg {
++  transform: rotate(-90deg);
++}
++.product-card .product-variations__arrow:disabled {
++  opacity: 0.25;
++  cursor: default;
++}
++/* Leave room on the right for the heart when the card has one. */
++.product-card:has(.wishlist-app-block.is-on-image) .product-variations-overlay {
++  padding-right: 48px;
++}
++/* Heart always bottom right of the image, in the swatch row (ignores the app's auto-lift). */
++.product-card .wishlist-app-block.is-on-image {
++  --wishlist-lift: 0px !important;
++  right: 6px !important;
++  bottom: 5px !important;
++}
+diff --git a/blocks/product-variations.liquid b/blocks/product-variations.liquid
+index 705b07d..a991a99 100644
+--- a/blocks/product-variations.liquid
++++ b/blocks/product-variations.liquid
+@@ -49,10 +49,19 @@ PRODUCT VARIATIONS — METAOBJECT VERSION
+ -%}
+ 
+ {% if has_product_variations %}
++  {%- comment -%} Spotlight: 4+ swatches become a 3-wide slider with chevrons (product cards only, see product-variations-slider.js) {%- endcomment -%}
++  {%- assign is_variation_slider = false -%}
++  {%- if product_variation_count > 3 -%}{%- assign is_variation_slider = true -%}{%- endif -%}
+   <product-variations
+-    class="product-variations-overlay spacing-style"
++    class="product-variations-overlay spacing-style{% if is_variation_slider %} product-variations--slider{% endif %}"
+     style="{% render 'spacing-style', settings: block.settings %}"
++    {% if is_variation_slider %}data-variation-slider{% endif %}
+   >
++    {%- if is_variation_slider -%}
++      <button type="button" class="product-variations__arrow product-variations__arrow--prev" data-variation-prev aria-label="{{ 'accessibility.variations_previous' | t }}" disabled>
++        {{- 'icon-caret.svg' | inline_asset_content -}}
++      </button>
++    {%- endif -%}
+     <div class="product-variations-scroll">
+       <ul class="list-unstyled flex gap-xs align-center text-nowrap">
+         {% for variation_product in product_variations %}
+@@ -78,6 +87,12 @@ PRODUCT VARIATIONS — METAOBJECT VERSION
+         {% endfor %}
+       </ul>
+     </div>
++    {%- if is_variation_slider -%}
++      <button type="button" class="product-variations__arrow product-variations__arrow--next" data-variation-next aria-label="{{ 'accessibility.variations_next' | t }}">
++        {{- 'icon-caret.svg' | inline_asset_content -}}
++      </button>
++      <script src="{{ 'product-variations-slider.js' | asset_url }}" type="module"></script>
++    {%- endif -%}
+   </product-variations>
+ {% endif %}
+ 
+diff --git a/locales/de.json b/locales/de.json
+index 31eb761..7505f26 100644
+--- a/locales/de.json
++++ b/locales/de.json
+@@ -28,6 +28,8 @@
+     }
+   },
+   "accessibility": {
++    "variations_previous": "Vorherige Optionen",
++    "variations_next": "Nächste Optionen",
+     "play_model": "3D-Modell abspielen",
+     "play_video": "Video abspielen",
+     "unit_price": "Grundpreis",
+diff --git a/locales/en.default.json b/locales/en.default.json
+index 3a2b49a..7ca2e2e 100644
+--- a/locales/en.default.json
++++ b/locales/en.default.json
+@@ -9,6 +9,8 @@
+  */
+ {
+   "accessibility": {
++    "variations_previous": "Previous options",
++    "variations_next": "Next options",
+     "account": "Open account menu",
+     "cart": "Shopping Bag",
+     "cart_count": "Total items in cart",
+diff --git a/locales/es.json b/locales/es.json
+index 18d4f4f..2b82496 100644
+--- a/locales/es.json
++++ b/locales/es.json
+@@ -28,6 +28,8 @@
+     }
+   },
+   "accessibility": {
++    "variations_previous": "Opciones anteriores",
++    "variations_next": "Opciones siguientes",
+     "play_model": "Reproducir el modelo 3D",
+     "play_video": "Reproducir el video",
+     "unit_price": "Precio unitario",
+diff --git a/locales/fr.json b/locales/fr.json
+index a9483a2..981758c 100644
+--- a/locales/fr.json
++++ b/locales/fr.json
+@@ -28,6 +28,8 @@
+     }
+   },
+   "accessibility": {
++    "variations_previous": "Options précédentes",
++    "variations_next": "Options suivantes",
+     "play_model": "Jouer le modèle 3D",
+     "play_video": "Lire la vidéo",
+     "unit_price": "Prix unitaire",
