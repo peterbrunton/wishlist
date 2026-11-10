@@ -124,3 +124,13 @@ Also run on 2026-11-07: `pnpm test` (23/23 pass) and `shopify theme check --path
 - [ ] 🔴 Delete the Sydney volume (HOSTING.md step 5).
 - [ ] Dev Dashboard: delete the two unused "wishlist" apps (`ed31…`, `b2b8…`).
 - [ ] Optional (Peter's decision #3): header count via the `wishlist:change` event, and an `/apps/wishlist` storefront page.
+
+## 2026-11-10: UK store (uk-spotlight-oral-care.myshopify.com)
+- Same app (custom distribution, same Plus org) and same backend. Installed by Peter 14:46 UTC.
+- Klaviyo: separate UK account. Key per shop: `KLAVIYO_PRIVATE_KEY_UK_SPOTLIGHT_ORAL_CARE`; EU legacy key locked with
+  `KLAVIYO_PRIVATE_KEY_SHOP=spotlight-oral-care.myshopify.com` (commits 0d89849, 198983c). Backend deploy pending.
+- Theme: copy "UK WISHLIST (Claude)" 197845778758 of UK live 197790597446 (Horizon 2.1.4). Applied the EU
+  swatch slider patch (2026-11-10-swatch-slider-heart.patch), the account-menu Wishlist link + icon + locale, and
+  `docs/theme-patches/add-hearts.js` (45 card hearts icon-only, 4 PDP labelled hearts, EU live settings).
+- Verified on preview: hearts on collection/home/PDP, slider shows 3 and centres, proxy 200, no console errors.
+- To do: deploy backend, UK Klaviyo metrics + flows, publish (or re-apply to the latest UK live if it changed).
