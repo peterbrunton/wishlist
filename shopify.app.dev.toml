@@ -116,3 +116,8 @@ scopes = "customer_read_customers,customer_write_customers,read_customers,read_p
 
 [auth]
 redirect_urls = [ "https://wishlist-2026-dev.fly.dev/auth/callback" ]
+
+# Storefront network access (required from 2026-12-08). Theme block only calls the same-origin
+# app proxy (/apps/wishlist on the shop domain), so no external servers to declare.
+[network_access]
+allowed_sources = []
